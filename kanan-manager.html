@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>كنان – لوحة المدير العام</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --navy:#0a2242; --navy2:#0d2c56; --navy3:#123a6e;
+    --bg:#eef2f7; --card:#ffffff; --ink:#12233d; --muted:#5b6b82;
+    --green:#159a4c; --green-d:#0e7a39; --green-soft:#e5f5ec;
+    --line:#d9e1ec; --red:#c22f2f; --red-soft:#fdecec;
+    --amber:#b97a0c; --amber-soft:#fdf3e0;
+    --radius:14px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#081426; --card:#10233f; --ink:#eef3fa; --muted:#9db0c9;
+      --line:#22385c; --green-soft:#0d2f1e; --red-soft:#3a1414; --amber-soft:#3a2a0d;
+      color-scheme: dark;
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Cairo", system-ui, sans-serif;
+    font-size:17px; line-height:1.7;
+  }
+  button, input, select, textarea{ font-family:inherit; font-size:17px; color:inherit; }
+  button{ cursor:pointer; }
+  button, select, input:not([type="checkbox"]){ min-height:48px; }
+  :focus-visible{ outline:3px solid var(--green); outline-offset:2px; }
+  .hidden{ display:none !important; }
+
+  /* ---------- تسجيل الدخول ---------- */
+  .login-wrap{
+    min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    padding:20px 14px;
+    background:linear-gradient(160deg, var(--navy) 0%, var(--navy2) 55%, #0a3d24 130%);
+  }
+  .login-card{
+    width:100%; max-width:430px; background:var(--card); border-radius:20px;
+    padding:28px 22px 24px; box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  .brand{ text-align:center; margin-bottom:6px; }
+  .brand .mark{
+    width:64px; height:64px; margin:0 auto 10px; border-radius:18px;
+    background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:30px; font-weight:900;
+  }
+  .brand h1{ margin:0; font-size:27px; font-weight:900; color:var(--navy); }
+  @media (prefers-color-scheme: dark){ .brand h1{ color:var(--ink); } }
+  .brand p{ margin:2px 0 0; color:var(--muted); font-size:16px; font-weight:600; }
+  .field{ margin-top:14px; }
+  .field label{ display:block; font-weight:700; margin-bottom:6px; font-size:16px; }
+  .field input, .field select, .field textarea{
+    width:100%; padding:10px 14px; border:2px solid var(--line); border-radius:12px;
+    background:var(--card); min-height:52px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--green); outline:none; }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:none; border-radius:12px; padding:10px 18px; min-height:48px;
+    font-weight:800; font-size:17px; background:var(--navy); color:#fff;
+    text-decoration:none; text-align:center;
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn.green{ background:var(--green); }
+  .btn.green:active{ background:var(--green-d); }
+  .btn.light{ background:var(--green-soft); color:var(--green-d); }
+  @media (prefers-color-scheme: dark){ .btn.light{ color:#7fe0a8; } }
+  .btn.ghost{ background:transparent; color:var(--ink); border:2px solid var(--line); }
+  .btn.red{ background:var(--red); }
+  .btn.small{ min-height:44px; padding:6px 14px; font-size:16px; }
+  .btn.block{ width:100%; }
+  .btn[disabled]{ opacity:.55; cursor:default; }
+  .login-btn{ width:100%; margin-top:20px; background:var(--green); font-size:19px; min-height:56px; }
+  .msg{ border-radius:12px; padding:10px 14px; margin-top:14px; font-weight:700; font-size:16px; display:none; }
+  .msg.err{ display:block; background:var(--red-soft); color:var(--red); }
+  .msg.ok{ display:block; background:var(--green-soft); color:var(--green-d); }
+  @media (prefers-color-scheme: dark){ .msg.ok{ color:#7fe0a8; } }
+
+  /* ---------- هيكل اللوحة ---------- */
+  .topbar{
+    background:var(--navy); color:#fff; padding:14px 16px;
+    display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:30;
+    box-shadow:0 4px 16px rgba(4,20,45,.35);
+  }
+  .topbar .mark{
+    width:46px; height:46px; border-radius:12px; background:#fff; color:var(--navy);
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:21px; flex:none;
+  }
+  .topbar .who{ flex:1; min-width:0; }
+  .topbar .who b{ display:block; font-size:19px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar .who span{ display:block; font-size:14px; color:#bcd0ee; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .logout-btn{
+    background:#fff; color:var(--navy); border:none; border-radius:12px;
+    font-weight:800; padding:8px 16px; min-height:46px; flex:none;
+  }
+  .wrap{ max-width:1100px; margin:0 auto; padding:14px 12px 40px; }
+  nav.menu{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:4px 0 16px;
+  }
+  @media (min-width:760px){ nav.menu{ grid-template-columns:repeat(6, 1fr); } }
+  nav.menu button{
+    background:var(--card); border:2px solid var(--line); border-radius:12px;
+    padding:10px 4px; font-weight:800; font-size:15.5px; min-height:56px; line-height:1.35;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  }
+  nav.menu button svg{ width:22px; height:22px; }
+  nav.menu button.active{ background:var(--navy); border-color:var(--navy); color:#fff; }
+  section.page{ display:none; }
+  section.page.active{ display:block; }
+  h2.page-title{ font-size:23px; font-weight:900; margin:4px 2px 14px; color:var(--navy); }
+  @media (prefers-color-scheme: dark){ h2.page-title{ color:var(--ink); } }
+  h3.sub-title{ font-size:19px; font-weight:800; margin:20px 2px 10px; }
+
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (min-width:760px){ .stats{ grid-template-columns:repeat(3, 1fr); } }
+  .stat{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 14px; text-align:center;
+  }
+  .stat svg{ width:30px; height:30px; color:var(--green); }
+  .stat .num{ font-size:30px; font-weight:900; line-height:1.3; }
+  .stat .lbl{ color:var(--muted); font-weight:700; font-size:15.5px; }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 14px; margin-bottom:12px;
+  }
+  .card h3{ margin:0 0 6px; font-size:19px; font-weight:800; }
+  .rows{ display:grid; gap:2px; }
+  .rowline{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; }
+  .rowline .k{ color:var(--muted); font-weight:600; }
+  .rowline .v{ font-weight:800; text-align:left; }
+  .card .actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .card .actions .btn{ flex:1 1 130px; }
+  .badge{
+    display:inline-block; border-radius:999px; padding:1px 12px; font-size:14.5px; font-weight:800;
+    background:var(--green-soft); color:var(--green-d); vertical-align:middle;
+  }
+  @media (prefers-color-scheme: dark){ .badge{ color:#7fe0a8; } }
+  .badge.off{ background:var(--red-soft); color:var(--red); }
+  .badge.warn{ background:var(--amber-soft); color:var(--amber); }
+  .badge.gray{ background:var(--bg); color:var(--muted); }
+  .empty{
+    background:var(--card); border:1.5px dashed var(--line); border-radius:var(--radius);
+    padding:22px 14px; text-align:center; color:var(--muted); font-weight:700; margin-bottom:12px;
+  }
+  .form-card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 14px; margin-bottom:14px; }
+  .form-card h3{ margin:0 0 4px; font-size:19px; font-weight:800; }
+  .form-grid{ display:grid; gap:0; }
+  @media (min-width:760px){ .form-grid{ grid-template-columns:1fr 1fr; gap:0 14px; } }
+  .form-actions{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .form-actions .btn{ flex:1 1 140px; }
+  .inline-form{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:stretch; }
+  .inline-form input{ flex:1 1 120px; padding:8px 12px; border:2px solid var(--line); border-radius:12px; background:var(--card); }
+  .inline-form .btn{ flex:0 1 auto; }
+
+  /* مفاتيح الصلاحيات */
+  .perm{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:10px 2px; border-bottom:1px solid var(--line); min-height:52px; cursor:pointer;
+  }
+  .perm:last-of-type{ border-bottom:none; }
+  .perm span{ font-weight:700; }
+  .switch{ position:relative; width:58px; height:34px; flex:none; }
+  .switch input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .switch .track{
+    position:absolute; inset:0; border-radius:999px; background:#c3cede; transition:.2s; pointer-events:none;
+  }
+  .switch .track::after{
+    content:""; position:absolute; top:4px; inset-inline-start:4px; width:26px; height:26px;
+    border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 4px rgba(0,0,0,.3);
+  }
+  .switch input:checked + .track{ background:var(--green); }
+  .switch input:checked + .track::after{ transform:translateX(-24px); }
+  .switch input:focus-visible + .track{ outline:3px solid var(--green); outline-offset:2px; }
+
+  /* التنبيه */
+  #toast{
+    position:fixed; bottom:18px; inset-inline:14px; z-index:60; max-width:520px; margin-inline:auto;
+    background:var(--navy); color:#fff; border-radius:14px; padding:13px 18px; font-weight:800;
+    text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.35); display:none; font-size:17px;
+  }
+  #toast.show{ display:block; }
+  #toast.err{ background:var(--red); }
+  #toast.ok{ background:var(--green-d); }
+
+  /* تقرير الطباعة */
+  #reportView{ background:#fff; color:#12233d; }
+  #reportView .sheet{ max-width:800px; margin:0 auto; padding:22px 18px 30px; }
+  #reportView h1{ font-size:24px; margin:0 0 2px; }
+  #reportView h2{ font-size:19px; margin:20px 0 8px; }
+  #reportView table{ width:100%; border-collapse:collapse; font-size:15.5px; }
+  #reportView th, #reportView td{ border:1px solid #c9d4e4; padding:7px 9px; text-align:right; }
+  #reportView th{ background:#0a2242; color:#fff; }
+  #reportView .meta{ color:#5b6b82; font-weight:600; }
+  @media print{
+    body *{ visibility:hidden; }
+    #reportView, #reportView *{ visibility:visible; }
+    #reportView{ position:absolute; inset:0; }
+    #reportView .no-print{ display:none !important; }
+  }
+  .loading{ text-align:center; color:var(--muted); font-weight:700; padding:26px 0; }
+</style>
+</head>
+<body>
+
+<!-- ======== تسجيل الدخول ======== -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="brand">
+      <div class="mark">ك</div>
+      <h1>كنان</h1>
+      <p>لوحة المدير العام — أرجاء اليمامة</p>
+    </div>
+    <form id="loginForm" autocomplete="on">
+      <div class="field">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input id="loginEmail" type="email" inputmode="email" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="loginPass">كلمة المرور</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="login-btn btn" type="submit" id="loginBtn">تسجيل الدخول</button>
+      <div id="loginMsg" class="msg"></div>
+    </form>
+    <button class="btn ghost block" type="button" id="forgotToggle" style="margin-top:12px">نسيت كلمة المرور؟</button>
+    <div id="forgotBox" class="hidden">
+      <div class="field">
+        <label for="forgotEmail">بريدك الإلكتروني</label>
+        <input id="forgotEmail" type="email" inputmode="email" autocomplete="username" />
+      </div>
+      <button class="btn block" type="button" id="forgotBtn" style="margin-top:12px">إرسال رابط تعيين كلمة المرور</button>
+      <div id="forgotMsg" class="msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== تعيين كلمة المرور (من رابط الإيميل) ======== -->
+<div id="resetView" class="login-wrap hidden">
+  <div class="login-card">
+    <div class="brand">
+      <div class="mark">ك</div>
+      <h1>تعيين كلمة المرور</h1>
+      <p>اختر كلمة مرور جديدة لحساب المدير العام، ثم تدخل اللوحة مباشرة</p>
+    </div>
+    <form id="resetForm" autocomplete="off">
+      <div class="field">
+        <label for="newPass">كلمة المرور الجديدة</label>
+        <input id="newPass" type="password" autocomplete="new-password" required />
+      </div>
+      <div class="field">
+        <label for="newPass2">تأكيد كلمة المرور</label>
+        <input id="newPass2" type="password" autocomplete="new-password" required />
+      </div>
+      <button class="login-btn btn" type="submit" id="resetBtn">حفظ كلمة المرور والدخول</button>
+      <div id="resetMsg" class="msg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ======== اللوحة ======== -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="mark">ك</div>
+    <div class="who">
+      <b id="mgrName">—</b>
+      <span id="companyName">كنان — لوحة المدير العام</span>
+    </div>
+    <button class="logout-btn" id="logoutBtn" type="button">تسجيل الخروج</button>
+  </header>
+
+  <div class="wrap">
+    <nav class="menu" id="mainNav" aria-label="أقسام اللوحة"></nav>
+
+    <!-- الرئيسية -->
+    <section class="page" id="page-home">
+      <h2 class="page-title">الرئيسية</h2>
+      <div class="stats" id="homeStats"><div class="loading">جارٍ التحميل…</div></div>
+    </section>
+
+    <!-- المطاعم -->
+    <section class="page" id="page-kitchens">
+      <h2 class="page-title">المطاعم</h2>
+      <div class="form-card">
+        <h3 id="kitchenFormTitle">إضافة مطعم</h3>
+        <form id="kitchenForm">
+          <input type="hidden" id="kId" />
+          <div class="form-grid">
+            <div class="field"><label for="kName">الاسم</label><input id="kName" required /></div>
+            <div class="field"><label for="kType">النوع</label>
+              <select id="kType">
+                <option value="restaurant">مطعم</option>
+                <option value="kitchen">مطبخ</option>
+                <option value="healthy_meals">وجبات صحية</option>
+              </select>
+            </div>
+            <div class="field"><label for="kPhone">الجوال</label><input id="kPhone" inputmode="tel" /></div>
+            <div class="field"><label for="kLoc">رابط الموقع</label><input id="kLoc" inputmode="url" placeholder="الصق الرابط المنسوخ" /></div>
+            <div class="field"><label for="kOpen">الحالة</label>
+              <select id="kOpen"><option value="true">مفتوح</option><option value="false">مغلق</option></select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn green" type="submit">حفظ</button>
+            <button class="btn ghost hidden" type="button" id="kCancelEdit">إلغاء التعديل</button>
+          </div>
+        </form>
+      </div>
+      <div id="kitchenList"></div>
+    </section>
+
+    <!-- إنشاء حساب -->
+    <section class="page" id="page-create">
+      <h2 class="page-title">إنشاء حساب</h2>
+      <div class="form-card">
+        <form id="createForm">
+          <div class="form-grid">
+            <div class="field"><label for="cName">الاسم الكامل</label><input id="cName" required /></div>
+            <div class="field"><label for="cEmail">البريد الإلكتروني</label><input id="cEmail" type="email" inputmode="email" required /></div>
+            <div class="field"><label for="cPass">كلمة المرور</label><input id="cPass" type="text" required /></div>
+            <div class="field"><label for="cRole">الدور</label>
+              <select id="cRole">
+                <option value="supervisor">مشرف</option>
+                <option value="kitchen">مطعم</option>
+                <option value="driver">مندوب</option>
+              </select>
+            </div>
+            <div class="field" id="cKitchenWrap"><label for="cKitchen">المطعم</label><select id="cKitchen" class="kitchen-select"></select></div>
+            <div class="field hidden" id="cSalaryWrap"><label for="cSalary">الراتب الشهري (ر.س)</label><input id="cSalary" type="number" min="0" step="0.01" inputmode="decimal" /></div>
+          </div>
+          <div class="form-actions"><button class="btn green" type="submit" id="createBtn">إنشاء الحساب</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- المشرفون -->
+    <section class="page" id="page-supervisors">
+      <h2 class="page-title">المشرفون</h2>
+      <div id="supervisorList"></div>
+    </section>
+
+    <!-- المناديب -->
+    <section class="page" id="page-drivers">
+      <h2 class="page-title">المناديب</h2>
+      <div id="driverList"></div>
+    </section>
+
+    <!-- الاشتراكات -->
+    <section class="page" id="page-subs">
+      <h2 class="page-title">الاشتراكات</h2>
+      <div class="form-card">
+        <h3>إضافة اشتراك</h3>
+        <form id="subForm">
+          <div class="form-grid">
+            <div class="field"><label for="sKitchen">المطعم</label><select id="sKitchen" class="kitchen-select" required></select></div>
+            <div class="field"><label for="sPrice">السعر الشهري (ر.س)</label><input id="sPrice" type="number" min="0" step="0.01" inputmode="decimal" required /></div>
+            <div class="field"><label for="sStart">تاريخ البدء</label><input id="sStart" type="date" required /></div>
+            <div class="field"><label for="sEnd">تاريخ الانتهاء</label><input id="sEnd" type="date" required /></div>
+            <div class="field"><label for="sAllowed">عدد الطلبات المسموحة</label><input id="sAllowed" type="number" min="0" step="1" inputmode="numeric" placeholder="فارغ = غير محدود" /></div>
+          </div>
+          <div class="form-actions"><button class="btn green" type="submit">حفظ الاشتراك</button></div>
+        </form>
+      </div>
+      <div id="subList"></div>
+    </section>
+
+    <!-- أسعار التوصيل -->
+    <section class="page" id="page-prices">
+      <h2 class="page-title">أسعار التوصيل</h2>
+      <div class="form-card">
+        <h3 id="priceFormTitle">إضافة سعر</h3>
+        <form id="priceForm">
+          <input type="hidden" id="pId" />
+          <div class="form-grid">
+            <div class="field"><label for="pDistrict">الحي</label><input id="pDistrict" /></div>
+            <div class="field"><label for="pFee">الأجرة (ر.س)</label><input id="pFee" type="number" min="0" step="0.01" inputmode="decimal" required /></div>
+            <div class="field"><label for="pMin">من مسافة (كم)</label><input id="pMin" type="number" min="0" step="0.1" inputmode="decimal" /></div>
+            <div class="field"><label for="pMax">إلى مسافة (كم)</label><input id="pMax" type="number" min="0" step="0.1" inputmode="decimal" /></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn green" type="submit">حفظ</button>
+            <button class="btn ghost hidden" type="button" id="pCancelEdit">إلغاء التعديل</button>
+          </div>
+        </form>
+      </div>
+      <div id="priceList"></div>
+    </section>
+
+    <!-- الفواتير -->
+    <section class="page" id="page-invoices">
+      <h2 class="page-title">الفواتير</h2>
+      <div class="form-card">
+        <h3>إضافة فاتورة</h3>
+        <form id="invoiceForm">
+          <div class="form-grid">
+            <div class="field"><label for="iKitchen">المطعم</label><select id="iKitchen" class="kitchen-select" required></select></div>
+            <div class="field"><label for="iAmount">المبلغ (ر.س)</label><input id="iAmount" type="number" min="0" step="0.01" inputmode="decimal" required /></div>
+            <div class="field"><label for="iStart">بداية الفترة</label><input id="iStart" type="date" required /></div>
+            <div class="field"><label for="iEnd">نهاية الفترة</label><input id="iEnd" type="date" required /></div>
+          </div>
+          <div class="form-actions"><button class="btn green" type="submit">حفظ الفاتورة</button></div>
+        </form>
+      </div>
+      <div id="invoiceList"></div>
+    </section>
+
+    <!-- حسابات المطاعم -->
+    <section class="page" id="page-kaccounts">
+      <h2 class="page-title">حسابات المطاعم</h2>
+      <div id="kAccountList"></div>
+    </section>
+
+    <!-- حسابات المشرفين -->
+    <section class="page" id="page-saccounts">
+      <h2 class="page-title">حسابات المشرفين</h2>
+      <div id="sAccountList"></div>
+    </section>
+
+    <!-- الخرائط -->
+    <section class="page" id="page-maps">
+      <h2 class="page-title">الخرائط</h2>
+      <h3 class="sub-title">مواقع المطاعم</h3>
+      <div id="mapKitchens"></div>
+      <h3 class="sub-title">مواقع المناديب الحية</h3>
+      <div id="mapDrivers"></div>
+    </section>
+
+    <!-- التقارير -->
+    <section class="page" id="page-reports">
+      <h2 class="page-title">التقارير</h2>
+      <div class="card">
+        <h3>تقرير الطلبات</h3>
+        <div class="actions">
+          <button class="btn green" id="csvBtn" type="button">تصدير CSV</button>
+          <button class="btn" id="printBtn" type="button">تقرير للطباعة</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>ملخص</h3>
+        <div class="rows" id="reportSummary"><div class="loading">جارٍ التحميل…</div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ======== عرض التقرير للطباعة ======== -->
+<div id="reportView" class="hidden">
+  <div class="sheet" id="reportSheet"></div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var SUPABASE_URL = "https://lmzwzuyeddmmwnrwduha.supabase.co";
+var SUPABASE_KEY = "sb_publishable_0bFoZ8Vh7BIGkYsAm9vQJw_9tqrEOCC";
+
+/* قراءة بيانات رابط الإيميل (دعوة / استرداد) قبل إنشاء عميل Supabase،
+   لأن العميل يقرأ الرابط ويزيله من العنوان عند بدء التشغيل */
+var linkParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+var queryParams = new URLSearchParams(window.location.search || "");
+var linkType = linkParams.get("type") || queryParams.get("type") || "";
+var linkError = linkParams.get("error_description") || queryParams.get("error_description") ||
+                linkParams.get("error") || queryParams.get("error") || "";
+var linkCode = queryParams.get("code") || "";
+var isAuthLink = (linkType === "recovery" || linkType === "invite" || linkType === "magiclink" || !!linkCode);
+var resetShown = false;
+
+var sb = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e){ sb = null; }
+
+var me = null, companyId = null;
+var D = { kitchens: [], profiles: [], drivers: [], subs: [], prices: [], invoices: [], orders: [], locations: [], events: [] };
+var subUsed = {};
+var rtChannel = null;
+
+var KTYPE = { restaurant: "مطعم", kitchen: "مطبخ", healthy_meals: "وجبات صحية" };
+var WSTATUS = { online: "متصل", paused: "متوقف مؤقتاً", offline: "غير متصل" };
+var OSTATUS = { new: "جديد", assigned: "مسند", to_kitchen: "في الطريق للمطبخ", picked_up: "تم الاستلام", to_customer: "في الطريق للعميل", arrived: "وصلت", delivered: "تم التسليم", cancelled: "ملغي" };
+var PERMS = [
+  ["orders_create", "إنشاء الطلبات"],
+  ["orders_assign", "إسناد الطلبات"],
+  ["orders_reassign", "إعادة إسناد الطلبات"],
+  ["orders_cancel", "إلغاء الطلبات"],
+  ["orders_count_view", "رؤية عدد طلبات الباقة"],
+  ["reports_view", "رؤية التقارير"],
+  ["reports_export", "تصدير التقارير"],
+  ["drivers_view", "رؤية المناديب وحالاتهم"],
+  ["map_view", "رؤية خريطة المناديب"],
+  ["driver_passwords_manage", "ضبط كلمات مرور المناديب"],
+  ["accounts_view", "رؤية حساب مطعمي والفواتير"]
+];
+var NAV = [
+  ["home", "الرئيسية", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>'],
+  ["kitchens", "المطاعم", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l1.5-4h13L20 7"/><path d="M4 7h16v3a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0A2.5 2.5 0 0 1 4 10z"/><path d="M6 13v8h12v-8"/></svg>'],
+  ["create", "إنشاء حساب", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6 1.5 0 2.9.3 4 1"/><path d="M18 8v6M15 11h6"/></svg>'],
+  ["supervisors", "المشرفون", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>'],
+  ["drivers", "المناديب", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l3-8h5l4 8M12 9V6h3"/></svg>'],
+  ["subs", "الاشتراكات", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>'],
+  ["prices", "أسعار التوصيل", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M8 7c0-1.5 1.8-2.5 4-2.5s4 1 4 2.5-1.5 2.3-4 2.8-4 1.3-4 2.9 1.8 2.6 4 2.6 4-1.1 4-2.6"/></svg>'],
+  ["invoices", "الفواتير", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>'],
+  ["kaccounts", "حسابات المطاعم", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>'],
+  ["saccounts", "حسابات المشرفين", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>'],
+  ["maps", "الخرائط", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>'],
+  ["reports", "التقارير", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12v5M12.5 9v8M16 13v4"/></svg>']
+];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function num(n){ var v = Number(n); return isNaN(v) ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+function money(n){ var v = Number(n); return isNaN(v) ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ر.س"; }
+function todayRiyadh(){ return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date()); }
+function dateOf(ts){ if(!ts) return ""; try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date(ts)); } catch(e){ return String(ts).slice(0,10); } }
+function fmtDate(d){ if(!d) return "—"; return String(d).slice(0,10); }
+function fmtTime(ts){ if(!ts) return "—"; try { return new Intl.DateTimeFormat("ar", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(ts)); } catch(e){ return String(ts); } }
+function daysBetween(a, b){ return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000); }
+var toastTimer = null;
+function toast(text, kind){
+  var t = $("toast"); t.textContent = text; t.className = "show " + (kind || "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.className = ""; }, 3400);
+}
+function kitchenName(id){ var k = D.kitchens.find(function(x){ return x.id === id; }); return k ? k.name : "—"; }
+function profileById(id){ return D.profiles.find(function(x){ return x.id === id; }); }
+function driverName(drv){
+  var p = profileById(drv.profile_id);
+  return p ? p.full_name : "—";
+}
+function supervisors(){ return D.profiles.filter(function(p){ return p.role === "supervisor"; }); }
+
+/* ---------- الدخول والبوابة ---------- */
+$("loginForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if(!sb) return;
+  var btn = $("loginBtn"), msg = $("loginMsg");
+  msg.className = "msg"; msg.textContent = "";
+  btn.disabled = true; btn.textContent = "جارٍ الدخول…";
+  sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginPass").value })
+    .then(function(res){
+      btn.disabled = false; btn.textContent = "تسجيل الدخول";
+      if(res.error){ msg.className = "msg err"; msg.textContent = "بيانات الدخول غير صحيحة"; return; }
+      gate(res.data.user, msg);
+    })
+    .catch(function(){
+      btn.disabled = false; btn.textContent = "تسجيل الدخول";
+      msg.className = "msg err"; msg.textContent = "حدث خطأ، حاول مرة أخرى";
+    });
+});
+
+/* ---------- تعيين كلمة المرور من رابط الإيميل ---------- */
+$("resetForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if(!sb) return;
+  var msg = $("resetMsg"), btn = $("resetBtn");
+  var p1 = $("newPass").value, p2 = $("newPass2").value;
+  msg.className = "msg"; msg.textContent = "";
+  if(p1.length < 6){ msg.className = "msg err"; msg.textContent = "كلمة المرور قصيرة، اكتب 6 أحرف على الأقل"; return; }
+  if(p1 !== p2){ msg.className = "msg err"; msg.textContent = "كلمتا المرور غير متطابقتين، أعد كتابتهما"; return; }
+  btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+  sb.auth.updateUser({ password: p1 }).then(function(res){
+    btn.disabled = false; btn.textContent = "حفظ كلمة المرور والدخول";
+    if(res.error){
+      msg.className = "msg err";
+      msg.textContent = "لم يتم الحفظ. قد يكون رابط الإيميل انتهى أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور؟» في شاشة الدخول.";
+      return;
+    }
+    try { history.replaceState(null, "", window.location.pathname); } catch(err){}
+    msg.className = "msg ok"; msg.textContent = "تم تعيين كلمة المرور بنجاح";
+    var user = res.data && res.data.user;
+    if(user){ gate(user, null); }
+    else {
+      sb.auth.getSession().then(function(s){
+        if(s.data && s.data.session) gate(s.data.session.user, null);
+        else showLogin();
+      });
+    }
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "حفظ كلمة المرور والدخول";
+    msg.className = "msg err"; msg.textContent = "حدث خطأ، تحقق من الإنترنت وحاول مرة أخرى";
+  });
+});
+
+/* ---------- نسيت كلمة المرور: طلب رابط جديد يعود لهذه الصفحة ---------- */
+$("forgotToggle").addEventListener("click", function(){
+  $("forgotBox").classList.toggle("hidden");
+  var em = $("loginEmail").value.trim();
+  if(em && !$("forgotEmail").value) $("forgotEmail").value = em;
+});
+$("forgotBtn").addEventListener("click", function(){
+  var msg = $("forgotMsg"), btn = $("forgotBtn");
+  var email = $("forgotEmail").value.trim();
+  msg.className = "msg"; msg.textContent = "";
+  if(!sb){ msg.className = "msg err"; msg.textContent = "تعذر الاتصال، تحقق من الإنترنت ثم حدّث الصفحة"; return; }
+  if(!email){ msg.className = "msg err"; msg.textContent = "اكتب بريدك الإلكتروني أولاً"; return; }
+  btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+  var redirectTo = window.location.href.split("#")[0].split("?")[0];
+  sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function(res){
+    btn.disabled = false; btn.textContent = "إرسال رابط تعيين كلمة المرور";
+    if(res.error){ msg.className = "msg err"; msg.textContent = "لم يتم الإرسال، تحقق من البريد وحاول مرة أخرى"; return; }
+    msg.className = "msg ok";
+    msg.textContent = "أرسلنا رابطاً جديداً إلى بريدك. افتح أحدث إيميل من Supabase واضغط الرابط، وستفتح هنا صفحة تعيين كلمة المرور.";
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "إرسال رابط تعيين كلمة المرور";
+    msg.className = "msg err"; msg.textContent = "حدث خطأ، تحقق من الإنترنت وحاول مرة أخرى";
+  });
+});
+
+function gate(user, msgEl){
+  sb.from("profiles").select("*").eq("id", user.id).maybeSingle()
+    .then(function(res){
+      var p = res.data;
+      if(res.error || !p || p.role !== "manager" || p.is_active !== true){
+        sb.auth.signOut();
+        if(msgEl){ msgEl.className = "msg err"; msgEl.textContent = "هذه اللوحة للمدير العام فقط"; }
+        else { toast("هذه اللوحة للمدير العام فقط", "err"); }
+        showLogin();
+        return;
+      }
+      me = p; companyId = p.company_id;
+      enterApp();
+    });
+}
+
+function showLogin(){
+  $("appView").classList.add("hidden");
+  $("resetView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+}
+function showReset(){
+  resetShown = true;
+  $("appView").classList.add("hidden");
+  $("loginView").classList.add("hidden");
+  $("resetView").classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+}
+function enterApp(){
+  $("loginView").classList.add("hidden");
+  $("resetView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("mgrName").textContent = me.full_name || "المدير العام";
+  sb.from("companies").select("name").eq("id", companyId).maybeSingle().then(function(r){
+    if(r.data && r.data.name) $("companyName").textContent = r.data.name + " — لوحة المدير العام";
+  });
+  buildNav();
+  loadAll().then(function(){ go("home"); startRealtime(); });
+}
+
+$("logoutBtn").addEventListener("click", function(){
+  if(rtChannel){ sb.removeChannel(rtChannel); rtChannel = null; }
+  sb.auth.signOut().then(function(){ me = null; companyId = null; showLogin(); });
+});
+
+/* ---------- التنقل ---------- */
+function buildNav(){
+  var nav = $("mainNav"); nav.innerHTML = "";
+  NAV.forEach(function(item){
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.page = item[0];
+    b.innerHTML = item[2] + "<span>" + esc(item[1]) + "</span>";
+    b.addEventListener("click", function(){ go(item[0]); });
+    nav.appendChild(b);
+  });
+}
+function go(page){
+  document.querySelectorAll("section.page").forEach(function(s){ s.classList.remove("active"); });
+  var el = $("page-" + page); if(el) el.classList.add("active");
+  document.querySelectorAll("#mainNav button").forEach(function(b){ b.classList.toggle("active", b.dataset.page === page); });
+  render(page);
+  window.scrollTo({ top: 0 });
+}
+function render(page){
+  if(page === "home") renderHome();
+  else if(page === "kitchens") renderKitchens();
+  else if(page === "supervisors") renderSupervisors();
+  else if(page === "drivers") renderDrivers();
+  else if(page === "subs") renderSubs();
+  else if(page === "prices") renderPrices();
+  else if(page === "invoices") renderInvoices();
+  else if(page === "kaccounts") renderKAccounts();
+  else if(page === "saccounts") renderSAccounts();
+  else if(page === "maps") renderMaps();
+  else if(page === "reports") renderReportSummary();
+}
+
+/* ---------- تحميل البيانات ---------- */
+function loadAll(){
+  var q = function(table, order){
+    var req = sb.from(table).select("*").eq("company_id", companyId);
+    if(order) req = req.order(order, { ascending: false });
+    return req;
+  };
+  return Promise.all([
+    q("kitchens").order("name"),
+    q("profiles").order("full_name"),
+    q("drivers"),
+    q("subscriptions", "ends_on"),
+    q("delivery_prices"),
+    q("invoices", "created_at"),
+    q("orders", "created_at"),
+    q("driver_locations")
+  ]).then(function(r){
+    D.kitchens  = r[0].data || [];
+    D.profiles  = r[1].data || [];
+    D.drivers   = r[2].data || [];
+    D.subs      = r[3].data || [];
+    D.prices    = r[4].data || [];
+    D.invoices  = r[5].data || [];
+    D.orders    = r[6].data || [];
+    D.locations = r[7].data || [];
+    return loadEvents();
+  }).then(function(){ fillKitchenSelects(); });
+}
+function loadEvents(){
+  if(!D.orders.length){ D.events = []; return Promise.resolve(); }
+  var ids = D.orders.map(function(o){ return o.id; });
+  var chunks = [];
+  for(var i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+  return Promise.all(chunks.map(function(c){
+    return sb.from("order_events").select("*").in("order_id", c);
+  })).then(function(rs){
+    D.events = [];
+    rs.forEach(function(r){ if(r.data) D.events = D.events.concat(r.data); });
+  });
+}
+function fillKitchenSelects(){
+  document.querySelectorAll(".kitchen-select").forEach(function(sel){
+    var cur = sel.value;
+    sel.innerHTML = D.kitchens.map(function(k){ return '<option value="' + k.id + '">' + esc(k.name) + "</option>"; }).join("");
+    if(cur) sel.value = cur;
+  });
+}
+function loadUsedOrders(){
+  var jobs = D.subs.map(function(s){
+    return sb.rpc("subscription_used_orders", { p_subscription_id: s.id }).then(function(r){
+      subUsed[s.id] = (r.data == null ? null : Number(r.data));
+    });
+  });
+  return Promise.all(jobs);
+}
+function startRealtime(){
+  if(rtChannel) return;
+  try {
+    rtChannel = sb.channel("kanan-manager")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "company_id=eq." + companyId }, function(){
+        sb.from("orders").select("*").eq("company_id", companyId).order("created_at", { ascending: false }).then(function(r){
+          if(r.data){ D.orders = r.data; loadEvents().then(function(){
+            var active = document.querySelector("section.page.active");
+            if(active) render(active.id.replace("page-", ""));
+          }); }
+        });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, function(){
+        var active = document.querySelector("section.page.active");
+        if(active && active.id === "page-home") renderHome();
+      })
+      .subscribe();
+  } catch(e){ /* التحديث اللحظي غير متاح */ }
+}
+
+/* ---------- الرئيسية ---------- */
+function statCard(icon, value, label){
+  return '<div class="stat">' + icon + '<div class="num">' + esc(value) + '</div><div class="lbl">' + esc(label) + "</div></div>";
+}
+var IC = {
+  shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7l1.5-4h13L20 7"/><path d="M4 7h16v3a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0A2.5 2.5 0 0 1 4 10z"/><path d="M6 13v8h12v-8"/></svg>',
+  sup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  bike: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l3-8h5l4 8M12 9V6h3"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
+  bill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>'
+};
+function renderHome(){
+  var t = todayRiyadh();
+  var ordersToday = D.orders.filter(function(o){ return dateOf(o.created_at) === t; }).length;
+  var deliveredToday = D.orders.filter(function(o){ return o.status === "delivered" && dateOf(o.delivered_at || o.created_at) === t; }).length;
+  var online = D.drivers.filter(function(d){ return d.work_status === "online"; }).length;
+  var unpaid = D.invoices.filter(function(i){ return i.status === "unpaid"; }).reduce(function(s, i){ return s + Number(i.amount || 0); }, 0);
+  $("homeStats").innerHTML =
+    statCard(IC.shop, D.kitchens.length, "المطاعم") +
+    statCard(IC.sup, supervisors().length, "المشرفون") +
+    statCard(IC.bike, online, "المناديب المتصلون الآن") +
+    statCard(IC.box, ordersToday, "طلبات اليوم") +
+    statCard(IC.check, deliveredToday, "توصيلات اليوم") +
+    statCard(IC.bill, money(unpaid), "فواتير غير مدفوعة");
+}
+/* ---------- المطاعم ---------- */
+function renderKitchens(){
+  var list = $("kitchenList");
+  if(!D.kitchens.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = D.kitchens.map(function(k){
+    var loc = k.location_url ? '<a class="btn light small" href="' + esc(k.location_url) + '" target="_blank" rel="noopener">فتح الموقع</a>' : "";
+    return '<div class="card"><h3>' + esc(k.name) + ' <span class="badge ' + (k.is_open ? "" : "off") + '">' + (k.is_open ? "مفتوح" : "مغلق") + "</span></h3>" +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">النوع</span><span class="v">' + esc(KTYPE[k.type] || "—") + "</span></div>" +
+      '<div class="rowline"><span class="k">الجوال</span><span class="v">' + esc(k.phone || "—") + "</span></div>" +
+      "</div>" +
+      '<div class="actions"><button class="btn small" data-edit-kitchen="' + k.id + '">تعديل</button>' + loc + "</div></div>";
+  }).join("");
+  list.querySelectorAll("[data-edit-kitchen]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = D.kitchens.find(function(x){ return x.id === b.dataset.editKitchen; });
+      if(!k) return;
+      $("kId").value = k.id; $("kName").value = k.name || ""; $("kType").value = k.type || "restaurant";
+      $("kPhone").value = k.phone || ""; $("kLoc").value = k.location_url || "";
+      $("kOpen").value = k.is_open ? "true" : "false";
+      $("kitchenFormTitle").textContent = "تعديل مطعم";
+      $("kCancelEdit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+}
+$("kCancelEdit").addEventListener("click", function(){
+  $("kitchenForm").reset(); $("kId").value = "";
+  $("kitchenFormTitle").textContent = "إضافة مطعم";
+  $("kCancelEdit").classList.add("hidden");
+});
+$("kitchenForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var payload = {
+    company_id: companyId,
+    name: $("kName").value.trim(),
+    type: $("kType").value,
+    phone: $("kPhone").value.trim() || null,
+    location_url: $("kLoc").value.trim() || null,
+    is_open: $("kOpen").value === "true"
+  };
+  if(!payload.name){ toast("اكتب اسم المطعم", "err"); return; }
+  var id = $("kId").value;
+  var req = id ? sb.from("kitchens").update(payload).eq("id", id).eq("company_id", companyId)
+               : sb.from("kitchens").insert(payload);
+  req.then(function(r){
+    if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+    toast("تم الحفظ", "ok");
+    $("kCancelEdit").click();
+    loadAll().then(function(){ renderKitchens(); });
+  });
+});
+
+/* ---------- إنشاء حساب ---------- */
+$("cRole").addEventListener("change", function(){
+  var role = $("cRole").value;
+  $("cKitchenWrap").classList.toggle("hidden", role === "driver");
+  $("cSalaryWrap").classList.toggle("hidden", role !== "driver");
+});
+$("createForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var role = $("cRole").value;
+  var body = {
+    email: $("cEmail").value.trim(),
+    password: $("cPass").value,
+    full_name: $("cName").value.trim(),
+    role: role,
+    kitchen_id: role === "driver" ? null : ($("cKitchen").value || null),
+    monthly_salary: role === "driver" ? (Number($("cSalary").value) || 0) : null
+  };
+  if((role === "supervisor" || role === "kitchen") && !body.kitchen_id){ toast("اختر المطعم", "err"); return; }
+  var btn = $("createBtn"); btn.disabled = true; btn.textContent = "جارٍ الإنشاء…";
+  sb.auth.getSession().then(function(s){
+    var token = s.data.session ? s.data.session.access_token : "";
+    return fetch(SUPABASE_URL + "/functions/v1/create-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": SUPABASE_KEY },
+      body: JSON.stringify(body)
+    });
+  }).then(function(resp){
+    return resp.text().then(function(txt){
+      btn.disabled = false; btn.textContent = "إنشاء الحساب";
+      var data = null; try { data = JSON.parse(txt); } catch(err){}
+      if(!resp.ok){ toast((data && (data.error || data.message)) || "لم يتم إنشاء الحساب", "err"); return; }
+      toast("تم إنشاء الحساب", "ok");
+      $("createForm").reset(); $("cRole").dispatchEvent(new Event("change"));
+      loadAll();
+    });
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "إنشاء الحساب";
+    toast("حدث خطأ، حاول مرة أخرى", "err");
+  });
+});
+
+/* ---------- المشرفون والصلاحيات ---------- */
+function renderSupervisors(){
+  var list = $("supervisorList");
+  var sups = supervisors();
+  if(!sups.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = '<div class="loading">جارٍ التحميل…</div>';
+  Promise.all(sups.map(function(s){
+    return sb.from("supervisor_permissions").select("*").eq("supervisor_id", s.id).maybeSingle()
+      .then(function(r){ return { sup: s, perm: r.data || null }; });
+  })).then(function(items){
+    list.innerHTML = items.map(function(it, idx){
+      var p = it.perm || {};
+      var toggles = PERMS.map(function(pr){
+        var checked = p[pr[0]] ? " checked" : "";
+        return '<label class="perm"><span>' + esc(pr[1]) + '</span>' +
+          '<span class="switch"><input type="checkbox" data-perm="' + pr[0] + '"' + checked + ' /><span class="track"></span></span></label>';
+      }).join("");
+      return '<div class="card"><h3>' + esc(it.sup.full_name || "—") + "</h3>" +
+        '<div class="rows"><div class="rowline"><span class="k">المطعم</span><span class="v">' + esc(kitchenName(it.sup.kitchen_id)) + "</span></div>" +
+        '<div class="rowline"><span class="k">الحالة</span><span class="v">' + (it.sup.is_active ? "مفعّل" : "موقوف") + "</span></div></div>" +
+        "<h3 style='margin-top:14px'>الصلاحيات</h3>" + toggles +
+        '<div class="actions"><button class="btn green" data-save-perm="' + idx + '" data-sup="' + it.sup.id + '">حفظ الصلاحيات</button></div></div>';
+    }).join("");
+    list.querySelectorAll("[data-save-perm]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var card = btn.closest(".card");
+        var sup = sups.find(function(x){ return x.id === btn.dataset.sup; });
+        var payload = { supervisor_id: btn.dataset.sup, company_id: companyId, kitchen_id: sup ? sup.kitchen_id : null };
+        card.querySelectorAll("[data-perm]").forEach(function(cb){ payload[cb.dataset.perm] = cb.checked; });
+        btn.disabled = true;
+        sb.from("supervisor_permissions").upsert(payload, { onConflict: "supervisor_id" }).then(function(r){
+          btn.disabled = false;
+          if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+          toast("تم حفظ الصلاحيات", "ok");
+        });
+      });
+    });
+  });
+}
+
+/* ---------- المناديب ---------- */
+function renderDrivers(){
+  var list = $("driverList");
+  if(!D.drivers.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = D.drivers.map(function(d){
+    var st = d.work_status || "offline";
+    var badgeCls = st === "online" ? "" : (st === "paused" ? "warn" : "gray");
+    return '<div class="card"><h3>' + esc(driverName(d)) + ' <span class="badge ' + badgeCls + '">' + esc(WSTATUS[st] || "—") + "</span></h3>" +
+      '<div class="rows"><div class="rowline"><span class="k">الراتب الشهري</span><span class="v">' + money(d.monthly_salary) + "</span></div></div>" +
+      '<div class="inline-form"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="راتب جديد" data-salary-input="' + d.id + '" />' +
+      '<button class="btn green small" data-save-salary="' + d.id + '">حفظ الراتب</button></div></div>';
+  }).join("");
+  list.querySelectorAll("[data-save-salary]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = list.querySelector('[data-salary-input="' + btn.dataset.saveSalary + '"]');
+      var val = Number(input.value);
+      if(input.value === "" || isNaN(val) || val < 0){ toast("اكتب الراتب", "err"); return; }
+      btn.disabled = true;
+      sb.from("drivers").update({ monthly_salary: val }).eq("id", btn.dataset.saveSalary).eq("company_id", companyId).then(function(r){
+        btn.disabled = false;
+        if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+        toast("تم حفظ الراتب", "ok");
+        loadAll().then(function(){ renderDrivers(); });
+      });
+    });
+  });
+}
+
+/* ---------- الاشتراكات ---------- */
+function subCalc(s){
+  var t = todayRiyadh();
+  var total = daysBetween(fmtDate(s.starts_on), fmtDate(s.ends_on));
+  var remain = daysBetween(t, fmtDate(s.ends_on));
+  if(remain < 0) remain = 0;
+  if(t < fmtDate(s.starts_on)) remain = total;
+  var value = total > 0 ? (Number(s.monthly_price || 0) * remain / total) : 0;
+  return { total: total, remain: remain, value: value };
+}
+function renderSubs(){
+  var list = $("subList");
+  if(!D.subs.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = '<div class="loading">جارٍ التحميل…</div>';
+  loadUsedOrders().then(function(){
+    list.innerHTML = D.subs.map(function(s){
+      var c = subCalc(s);
+      var allowed = (s.allowed_orders == null ? null : Number(s.allowed_orders) + Number(s.extra_orders || 0));
+      var used = subUsed[s.id];
+      var left = allowed == null ? null : Math.max(0, allowed - (used || 0));
+      return '<div class="card"><h3>' + esc(kitchenName(s.kitchen_id)) + "</h3>" +
+        '<div class="rows">' +
+        '<div class="rowline"><span class="k">السعر الشهري</span><span class="v">' + money(s.monthly_price) + "</span></div>" +
+        '<div class="rowline"><span class="k">البدء</span><span class="v">' + fmtDate(s.starts_on) + "</span></div>" +
+        '<div class="rowline"><span class="k">الانتهاء</span><span class="v">' + fmtDate(s.ends_on) + "</span></div>" +
+        '<div class="rowline"><span class="k">الأيام المتبقية</span><span class="v">' + c.remain + "</span></div>" +
+        '<div class="rowline"><span class="k">القيمة الباقية</span><span class="v">' + money(c.value) + "</span></div>" +
+        '<div class="rowline"><span class="k">الطلبات المسموحة</span><span class="v">' + (allowed == null ? "غير محدود" : allowed) + "</span></div>" +
+        '<div class="rowline"><span class="k">المستخدم من الباقة</span><span class="v">' + (used == null ? "—" : used) + "</span></div>" +
+        '<div class="rowline"><span class="k">الباقي من الطلبات</span><span class="v">' + (left == null ? "غير محدود" : left) + "</span></div>" +
+        "</div>" +
+        '<div class="inline-form"><input type="number" min="1" step="1" inputmode="numeric" placeholder="عدد الطلبات الإضافية" data-extra-input="' + s.id + '" />' +
+        '<button class="btn green small" data-add-extra="' + s.id + '">إضافة طلبات</button></div></div>';
+    }).join("");
+    list.querySelectorAll("[data-add-extra]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var input = list.querySelector('[data-extra-input="' + btn.dataset.addExtra + '"]');
+        var count = parseInt(input.value, 10);
+        if(!count || count < 1){ toast("اكتب عدد الطلبات", "err"); return; }
+        btn.disabled = true;
+        sb.rpc("add_subscription_orders", { p_subscription_id: btn.dataset.addExtra, p_count: count }).then(function(r){
+          btn.disabled = false;
+          if(r.error){ toast("لم تتم الإضافة", "err"); return; }
+          toast("تمت إضافة الطلبات", "ok");
+          loadAll().then(function(){ renderSubs(); });
+        });
+      });
+    });
+  });
+}
+$("subForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var allowedRaw = $("sAllowed").value.trim();
+  var payload = {
+    company_id: companyId,
+    kitchen_id: $("sKitchen").value,
+    monthly_price: Number($("sPrice").value),
+    starts_on: $("sStart").value,
+    ends_on: $("sEnd").value,
+    allowed_orders: allowedRaw === "" ? null : parseInt(allowedRaw, 10),
+    extra_orders: 0
+  };
+  if(!payload.kitchen_id){ toast("اختر المطعم", "err"); return; }
+  if(payload.ends_on < payload.starts_on){ toast("تاريخ الانتهاء قبل البدء", "err"); return; }
+  sb.from("subscriptions").insert(payload).then(function(r){
+    if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+    toast("تم حفظ الاشتراك", "ok");
+    $("subForm").reset();
+    loadAll().then(function(){ renderSubs(); });
+  });
+});
+
+/* ---------- أسعار التوصيل ---------- */
+function renderPrices(){
+  var list = $("priceList");
+  if(!D.prices.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = D.prices.map(function(p){
+    var range = (p.min_km == null && p.max_km == null) ? "—" : (num(p.min_km) + " – " + num(p.max_km) + " كم");
+    return '<div class="card"><h3>' + esc(p.district || "حسب المسافة") + ' <span class="badge ' + (p.is_active ? "" : "off") + '">' + (p.is_active ? "مفعّل" : "موقوف") + "</span></h3>" +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">الأجرة</span><span class="v">' + money(p.fee) + "</span></div>" +
+      '<div class="rowline"><span class="k">المسافة</span><span class="v">' + range + "</span></div>" +
+      "</div>" +
+      '<div class="actions"><button class="btn small" data-edit-price="' + p.id + '">تعديل</button>' +
+      '<button class="btn small ' + (p.is_active ? "red" : "green") + '" data-toggle-price="' + p.id + '">' + (p.is_active ? "إيقاف" : "تفعيل") + "</button></div></div>";
+  }).join("");
+  list.querySelectorAll("[data-edit-price]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var p = D.prices.find(function(x){ return x.id === b.dataset.editPrice; });
+      if(!p) return;
+      $("pId").value = p.id; $("pDistrict").value = p.district || "";
+      $("pFee").value = p.fee == null ? "" : p.fee;
+      $("pMin").value = p.min_km == null ? "" : p.min_km;
+      $("pMax").value = p.max_km == null ? "" : p.max_km;
+      $("priceFormTitle").textContent = "تعديل سعر";
+      $("pCancelEdit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  list.querySelectorAll("[data-toggle-price]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var p = D.prices.find(function(x){ return x.id === b.dataset.togglePrice; });
+      if(!p) return;
+      b.disabled = true;
+      sb.from("delivery_prices").update({ is_active: !p.is_active }).eq("id", p.id).eq("company_id", companyId).then(function(r){
+        b.disabled = false;
+        if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+        toast("تم الحفظ", "ok");
+        loadAll().then(function(){ renderPrices(); });
+      });
+    });
+  });
+}
+$("pCancelEdit").addEventListener("click", function(){
+  $("priceForm").reset(); $("pId").value = "";
+  $("priceFormTitle").textContent = "إضافة سعر";
+  $("pCancelEdit").classList.add("hidden");
+});
+$("priceForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var payload = {
+    company_id: companyId,
+    district: $("pDistrict").value.trim() || null,
+    fee: Number($("pFee").value),
+    min_km: $("pMin").value === "" ? null : Number($("pMin").value),
+    max_km: $("pMax").value === "" ? null : Number($("pMax").value)
+  };
+  var id = $("pId").value;
+  var req = id ? sb.from("delivery_prices").update(payload).eq("id", id).eq("company_id", companyId)
+               : sb.from("delivery_prices").insert(Object.assign({ is_active: true }, payload));
+  req.then(function(r){
+    if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+    toast("تم الحفظ", "ok");
+    $("pCancelEdit").click();
+    loadAll().then(function(){ renderPrices(); });
+  });
+});
+
+/* ---------- الفواتير ---------- */
+function renderInvoices(){
+  var list = $("invoiceList");
+  if(!D.invoices.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = D.invoices.map(function(inv){
+    var paid = inv.status === "paid";
+    return '<div class="card"><h3>' + esc(kitchenName(inv.kitchen_id)) + ' <span class="badge ' + (paid ? "" : "warn") + '">' + (paid ? "مدفوعة" : "غير مدفوعة") + "</span></h3>" +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">المبلغ</span><span class="v">' + money(inv.amount) + "</span></div>" +
+      '<div class="rowline"><span class="k">الفترة</span><span class="v">' + fmtDate(inv.period_start) + " ← " + fmtDate(inv.period_end) + "</span></div>" +
+      (paid ? '<div class="rowline"><span class="k">تاريخ الدفع</span><span class="v">' + fmtTime(inv.paid_at) + "</span></div>" : "") +
+      "</div>" +
+      (paid ? "" : '<div class="actions"><button class="btn green" data-pay-invoice="' + inv.id + '">تعليم مدفوعة</button></div>') +
+      "</div>";
+  }).join("");
+  list.querySelectorAll("[data-pay-invoice]").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.disabled = true;
+      sb.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", b.dataset.payInvoice).eq("company_id", companyId).then(function(r){
+        b.disabled = false;
+        if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+        toast("تم تعليم الفاتورة مدفوعة", "ok");
+        loadAll().then(function(){ renderInvoices(); });
+      });
+    });
+  });
+}
+$("invoiceForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var payload = {
+    company_id: companyId,
+    kitchen_id: $("iKitchen").value,
+    amount: Number($("iAmount").value),
+    period_start: $("iStart").value,
+    period_end: $("iEnd").value,
+    status: "unpaid"
+  };
+  if(!payload.kitchen_id){ toast("اختر المطعم", "err"); return; }
+  sb.from("invoices").insert(payload).then(function(r){
+    if(r.error){ toast("لم يتم الحفظ", "err"); return; }
+    toast("تم حفظ الفاتورة", "ok");
+    $("invoiceForm").reset();
+    loadAll().then(function(){ renderInvoices(); });
+  });
+});
+
+/* ---------- حسابات المطاعم ---------- */
+function latestSub(kitchenId){
+  var list = D.subs.filter(function(s){ return s.kitchen_id === kitchenId; });
+  return list.length ? list[0] : null;
+}
+function renderKAccounts(){
+  var list = $("kAccountList");
+  if(!D.kitchens.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  var month = todayRiyadh().slice(0, 7);
+  list.innerHTML = D.kitchens.map(function(k){
+    var s = latestSub(k.id);
+    var c = s ? subCalc(s) : null;
+    var delivered = D.orders.filter(function(o){ return o.kitchen_id === k.id && o.status === "delivered"; });
+    var fees = delivered.reduce(function(sum, o){ return sum + Number(o.delivery_fee || 0); }, 0);
+    var invs = D.invoices.filter(function(i){ return i.kitchen_id === k.id; });
+    var paidSum = invs.filter(function(i){ return i.status === "paid"; }).reduce(function(sum, i){ return sum + Number(i.amount || 0); }, 0);
+    var unpaidSum = invs.filter(function(i){ return i.status === "unpaid"; }).reduce(function(sum, i){ return sum + Number(i.amount || 0); }, 0);
+    var mDelivered = delivered.filter(function(o){ return dateOf(o.delivered_at || o.created_at).slice(0, 7) === month; });
+    var mFees = mDelivered.reduce(function(sum, o){ return sum + Number(o.delivery_fee || 0); }, 0);
+    return '<div class="card"><h3>' + esc(k.name) + "</h3>" +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">الاشتراك الشهري</span><span class="v">' + (s ? money(s.monthly_price) : "—") + "</span></div>" +
+      '<div class="rowline"><span class="k">الأيام المتبقية</span><span class="v">' + (c ? c.remain : "—") + "</span></div>" +
+      '<div class="rowline"><span class="k">القيمة الباقية</span><span class="v">' + (c ? money(c.value) : "—") + "</span></div>" +
+      '<div class="rowline"><span class="k">التوصيلات المسلّمة</span><span class="v">' + delivered.length + "</span></div>" +
+      '<div class="rowline"><span class="k">مجموع أجور التوصيل</span><span class="v">' + money(fees) + "</span></div>" +
+      '<div class="rowline"><span class="k">فواتير مدفوعة</span><span class="v">' + money(paidSum) + "</span></div>" +
+      '<div class="rowline"><span class="k">فواتير متبقية</span><span class="v">' + money(unpaidSum) + "</span></div>" +
+      "</div>" +
+      '<h3 style="margin-top:14px">كشف الشهر الحالي</h3>' +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">توصيلات الشهر</span><span class="v">' + mDelivered.length + "</span></div>" +
+      '<div class="rowline"><span class="k">أجور توصيلات الشهر</span><span class="v">' + money(mFees) + "</span></div>" +
+      "</div></div>";
+  }).join("");
+}
+
+/* ---------- حسابات المشرفين ---------- */
+function renderSAccounts(){
+  var list = $("sAccountList");
+  var sups = supervisors();
+  if(!sups.length){ list.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  list.innerHTML = sups.map(function(s){
+    var assigns = D.events.filter(function(e){ return e.actor_id === s.id && e.to_status === "assigned"; }).length;
+    var cancels = D.events.filter(function(e){ return e.actor_id === s.id && e.to_status === "cancelled"; }).length;
+    return '<div class="card"><h3>' + esc(s.full_name || "—") + "</h3>" +
+      '<div class="rows">' +
+      '<div class="rowline"><span class="k">المطعم</span><span class="v">' + esc(kitchenName(s.kitchen_id)) + "</span></div>" +
+      '<div class="rowline"><span class="k">الإسنادات</span><span class="v">' + assigns + "</span></div>" +
+      '<div class="rowline"><span class="k">الإلغاءات</span><span class="v">' + cancels + "</span></div>" +
+      "</div></div>";
+  }).join("");
+}
+
+/* ---------- الخرائط ---------- */
+function renderMaps(){
+  var mk = $("mapKitchens"), md = $("mapDrivers");
+  if(!D.kitchens.length){ mk.innerHTML = '<div class="empty">لا توجد بيانات</div>'; }
+  else {
+    mk.innerHTML = D.kitchens.map(function(k){
+      var btn = k.location_url ? '<div class="actions"><a class="btn light" href="' + esc(k.location_url) + '" target="_blank" rel="noopener">فتح الموقع</a></div>' : "";
+      return '<div class="card"><h3>' + esc(k.name) + "</h3>" +
+        '<div class="rows"><div class="rowline"><span class="k">رابط الموقع</span><span class="v">' + (k.location_url ? "متوفر" : "—") + "</span></div></div>" + btn + "</div>";
+    }).join("");
+  }
+  if(!D.locations.length){ md.innerHTML = '<div class="empty">لا توجد بيانات</div>'; return; }
+  md.innerHTML = D.locations.map(function(loc){
+    var drv = D.drivers.find(function(d){ return d.id === loc.driver_id; });
+    var name = drv ? driverName(drv) : "—";
+    var url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(loc.lat + "," + loc.lng);
+    return '<div class="card"><h3>' + esc(name) + "</h3>" +
+      '<div class="rows"><div class="rowline"><span class="k">آخر تحديث</span><span class="v">' + fmtTime(loc.updated_at) + "</span></div></div>" +
+      '<div class="actions"><a class="btn green" href="' + url + '" target="_blank" rel="noopener">اتجاهات جوجل</a></div></div>';
+  }).join("");
+}
+
+/* ---------- التقارير ---------- */
+function renderReportSummary(){
+  var el = $("reportSummary");
+  var counts = {};
+  D.orders.forEach(function(o){ counts[o.status] = (counts[o.status] || 0) + 1; });
+  var deliveredFees = D.orders.filter(function(o){ return o.status === "delivered"; })
+    .reduce(function(s, o){ return s + Number(o.delivery_fee || 0); }, 0);
+  var rows = '<div class="rowline"><span class="k">إجمالي الطلبات</span><span class="v">' + D.orders.length + "</span></div>";
+  Object.keys(OSTATUS).forEach(function(st){
+    if(counts[st]) rows += '<div class="rowline"><span class="k">' + OSTATUS[st] + '</span><span class="v">' + counts[st] + "</span></div>";
+  });
+  rows += '<div class="rowline"><span class="k">مجموع أجور التوصيلات المسلّمة</span><span class="v">' + money(deliveredFees) + "</span></div>";
+  el.innerHTML = rows;
+}
+function csvCell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+$("csvBtn").addEventListener("click", function(){
+  if(!D.orders.length){ toast("لا توجد بيانات", "err"); return; }
+  var head = ["رقم الطلب", "رقم طلب المطعم", "المطعم", "الحالة", "الحي", "المسافة (كم)", "أجرة التوصيل", "تاريخ الإنشاء", "تاريخ التسليم"];
+  var lines = [head.map(csvCell).join(",")];
+  D.orders.forEach(function(o){
+    lines.push([
+      o.restaurant_order_no || o.id, o.restaurant_order_no || "", kitchenName(o.kitchen_id),
+      OSTATUS[o.status] || o.status, o.district || "", o.distance_km == null ? "" : o.distance_km,
+      o.delivery_fee == null ? "" : o.delivery_fee, fmtTime(o.created_at), o.delivered_at ? fmtTime(o.delivered_at) : ""
+    ].map(csvCell).join(","));
+  });
+  var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kanan-orders-" + todayRiyadh() + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("تم تصدير التقرير", "ok");
+});
+$("printBtn").addEventListener("click", function(){
+  if(!D.orders.length){ toast("لا توجد بيانات", "err"); return; }
+  var counts = {};
+  D.orders.forEach(function(o){ counts[o.status] = (counts[o.status] || 0) + 1; });
+  var statusRows = Object.keys(OSTATUS).filter(function(st){ return counts[st]; })
+    .map(function(st){ return "<tr><td>" + OSTATUS[st] + "</td><td>" + counts[st] + "</td></tr>"; }).join("");
+  var kitchenRows = D.kitchens.map(function(k){
+    var os = D.orders.filter(function(o){ return o.kitchen_id === k.id; });
+    var del = os.filter(function(o){ return o.status === "delivered"; });
+    var fees = del.reduce(function(s, o){ return s + Number(o.delivery_fee || 0); }, 0);
+    return "<tr><td>" + esc(k.name) + "</td><td>" + os.length + "</td><td>" + del.length + "</td><td>" + money(fees) + "</td></tr>";
+  }).join("");
+  $("reportSheet").innerHTML =
+    '<button class="btn ghost no-print" id="closeReport" type="button">رجوع</button>' +
+    "<h1>كنان — تقرير الطلبات</h1>" +
+    '<p class="meta">أرجاء اليمامة — ' + esc(todayRiyadh()) + "</p>" +
+    "<h2>حالات الطلبات</h2><table><tr><th>الحالة</th><th>العدد</th></tr>" + statusRows + "</table>" +
+    "<h2>المطاعم</h2><table><tr><th>المطعم</th><th>الطلبات</th><th>المسلّمة</th><th>أجور التوصيل</th></tr>" +
+    (kitchenRows || '<tr><td colspan="4">لا توجد بيانات</td></tr>') + "</table>";
+  $("appView").classList.add("hidden");
+  $("reportView").classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+  $("closeReport").addEventListener("click", closeReport);
+});
+function closeReport(){
+  $("reportView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+}
+
+/* ---------- استعادة الجلسة وروابط الإيميل ---------- */
+if(!sb){
+  var lm = $("loginMsg");
+  lm.className = "msg err";
+  lm.textContent = "تعذر الاتصال، تحقق من الإنترنت ثم حدّث الصفحة";
+  $("loginBtn").disabled = true;
+} else if(linkError){
+  /* وصل المستخدم من رابط إيميل منتهٍ أو مستخدم من قبل */
+  var em2 = $("loginMsg");
+  em2.className = "msg err";
+  em2.textContent = "رابط الإيميل انتهى أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور؟» بالأسفل، وافتح أحدث إيميل يصلك.";
+  $("forgotBox").classList.remove("hidden");
+  try { history.replaceState(null, "", window.location.pathname); } catch(err){}
+} else {
+  sb.auth.onAuthStateChange(function(event){
+    if(event === "PASSWORD_RECOVERY") showReset();
+  });
+  if(linkCode){
+    /* رابط بكود (PKCE): تبادل الكود بجلسة ثم شاشة تعيين كلمة المرور */
+    sb.auth.exchangeCodeForSession(linkCode).then(function(res){
+      try { history.replaceState(null, "", window.location.pathname); } catch(err){}
+      if(res.error || !res.data || !res.data.session){
+        var em3 = $("loginMsg");
+        em3.className = "msg err";
+        em3.textContent = "رابط الإيميل انتهى أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور؟» بالأسفل.";
+        $("forgotBox").classList.remove("hidden");
+        return;
+      }
+      showReset();
+    });
+  } else {
+    sb.auth.getSession().then(function(res){
+      if(res.data && res.data.session){
+        if(isAuthLink){ showReset(); }
+        else gate(res.data.session.user, null);
+      } else if(isAuthLink){
+        var em4 = $("loginMsg");
+        em4.className = "msg err";
+        em4.textContent = "رابط الإيميل انتهى أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور؟» بالأسفل.";
+        $("forgotBox").classList.remove("hidden");
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>
